@@ -187,3 +187,85 @@ body {
     @apply font-sans;
   }
 }
+
+@layer base {
+  /* Amounts and kilometres are typed in, never nudged one by one, so number fields show
+     no spin buttons. */
+  input[type='number'] {
+    appearance: textfield;
+    -moz-appearance: textfield;
+  }
+
+  input[type='number']::-webkit-inner-spin-button,
+  input[type='number']::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  /* A dropdown list follows the app's theme. Browsers that cannot style the list itself
+     still take its colours. */
+  select option {
+    background-color: var(--popover);
+    color: var(--popover-foreground);
+  }
+
+  /* Chromium — Chrome, Edge and the desktop app — draws the whole list in the app's
+     style: rounded, with the same border, shadow and highlight as the other menus. */
+  @supports (appearance: base-select) {
+    select,
+    ::picker(select) {
+      appearance: base-select;
+    }
+
+    /* The same thin chevron as the app's other icons, in place of the filled triangle. */
+    select::picker-icon {
+      content: '';
+      margin-inline-start: auto;
+      width: 1rem;
+      height: 1rem;
+      background-color: var(--muted-foreground);
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+        center / contain no-repeat;
+      transition: rotate 150ms ease;
+    }
+
+    select:open::picker-icon {
+      rotate: 180deg;
+    }
+
+    ::picker(select) {
+      margin-block: 0.375rem;
+      padding: 0.375rem;
+      max-height: 28rem;
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+      background-color: var(--popover);
+      color: var(--popover-foreground);
+      box-shadow: var(--overlay-shadow);
+    }
+
+    select option {
+      padding: 0.5rem 0.75rem;
+      border-radius: 0.625rem;
+      font-size: 0.875rem;
+      background-color: transparent;
+      cursor: pointer;
+    }
+
+    select option:hover,
+    select option:focus-visible {
+      background-color: var(--muted);
+      outline: none;
+    }
+
+    select option:checked {
+      background-color: color-mix(in oklch, var(--primary) 14%, transparent);
+      color: var(--primary);
+      font-weight: 500;
+    }
+
+    select option::checkmark {
+      display: none;
+    }
+  }
+}
