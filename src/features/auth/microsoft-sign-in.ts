@@ -57,6 +57,9 @@ export async function acquireMicrosoftAccessToken({
     const result = await client.loginPopup({
       scopes: [microsoftApiScope(config.clientId)],
       prompt: chooseAccount ? 'select_account' : undefined,
+      // A popup only opens on a click and the buttons are disabled while one is open,
+      // so a pending interaction found here was left by a reload in the middle of sign-in.
+      overrideInteractionInProgress: true,
     })
 
     return result.accessToken
