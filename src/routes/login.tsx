@@ -5,6 +5,8 @@ import type { SubmitEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useAuth } from '@/features/auth/auth-context'
+import { isMicrosoftSignInEnabled } from '@/features/auth/microsoft-sign-in'
+import { microsoftSignInError } from '@/features/auth/microsoft-sign-in-error'
 // import { roleLabels } from '@/lib/app-types'
 // import type { AppRole } from '@/lib/app-types'
 
@@ -40,14 +42,30 @@ export const Route = createFileRoute('/login')({
 // ]
 
 function LoginPage() {
-  const { isAuthenticated, login } = useAuth()
+  const { isAuthenticated, login, loginWithMicrosoft } = useAuth()
   const [formState, setFormState] = useState({ login: '', password: '' })
   const [errorMessage, setErrorMessage] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isMicrosoftSigningIn, setIsMicrosoftSigningIn] = useState(false)
 
   if (isAuthenticated) {
     return <Navigate to="/" />
   }
+
+  async function handleMicrosoftSignIn() {
+    setErrorMessage('')
+    setIsMicrosoftSigningIn(true)
+
+    try {
+      await loginWithMicrosoft()
+    } catch (error) {
+      setErrorMessage(microsoftSignInError(error))
+    } finally {
+      setIsMicrosoftSigningIn(false)
+    }
+  }
+
+  const isBusy = isSubmitting || isMicrosoftSigningIn
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -130,13 +148,32 @@ function LoginPage() {
             <p className="text-sm text-destructive">{errorMessage}</p>
           )}
 
-          <Button
-            className="h-11 w-full rounded-2xl"
-            disabled={isSubmitting}
-          >
+          <Button className="h-11 w-full rounded-2xl" disabled={isBusy}>
             {isSubmitting ? 'Signing in…' : 'Sign in'}
           </Button>
         </form>
+
+        {isMicrosoftSignInEnabled && (
+          <div className="mt-5 space-y-5">
+            <div className="flex items-center gap-3 text-xs uppercase tracking-[0.2em] text-faint-foreground">
+              <span className="h-px flex-1 bg-border" />
+              or
+              <span className="h-px flex-1 bg-border" />
+            </div>
+
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 w-full rounded-2xl"
+              disabled={isBusy}
+              onClick={handleMicrosoftSignIn}
+            >
+              {isMicrosoftSigningIn
+                ? 'Waiting for Microsoft…'
+                : 'Sign in with Microsoft'}
+            </Button>
+          </div>
+        )}
 
         {/* <div className="mt-8 border-t border-border pt-6">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-faint-foreground">

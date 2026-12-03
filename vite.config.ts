@@ -14,6 +14,14 @@ const config = defineConfig({
     tanstackRouter({ target: 'react', autoCodeSplitting: true }),
     viteReact(),
   ],
+  build: {
+    rolldownOptions: {
+      input: {
+        main: 'index.html',
+        microsoftRedirect: 'microsoft-redirect.html',
+      },
+    },
+  },
 })
 
 export default config

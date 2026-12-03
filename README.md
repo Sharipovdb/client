@@ -17,6 +17,22 @@ To build this application for production:
 npm run build
 ```
 
+# Вход через Microsoft
+
+Сотрудники входят корпоративным аккаунтом Microsoft. Вход включается двумя переменными; без них кнопки «Sign in with Microsoft» и пункта меню «Link Microsoft account» нет:
+
+| Переменная                 | Значение                                                |
+| -------------------------- | ------------------------------------------------------- |
+| `VITE_MICROSOFT_TENANT_ID` | Directory (tenant) ID компании в Entra ID               |
+| `VITE_MICROSOFT_CLIENT_ID` | Application (client) ID регистрации приложения CrewMove |
+
+Это не секреты: они всё равно видны в браузере. Локально их удобно положить в `.env.development.local`, для сайта на Railway — в переменные сборки. На бэкенде должны быть заданы те же ID (`MICROSOFT_TENANT_ID`, `MICROSOFT_CLIENT_ID`).
+
+- Окно Microsoft открывается как popup и возвращается на отдельную страницу `/microsoft-redirect.html`. Её адрес на каждом окружении нужно добавить в регистрацию приложения как redirect URI платформы «Single-page application»: `http://localhost:3000/microsoft-redirect.html` и адрес сайта.
+- Фронтенд просит токен для scope `api://<client id>/access_as_user` и отправляет его на `/api/Auth/MicrosoftLogin`, дальше работают обычные токены CrewMove.
+- Сначала сотрудник один раз входит по паролю и выбирает в меню профиля «Link Microsoft account». Если аккаунт не привязан, на странице входа появляется подсказка об этом.
+- Код: `src/features/auth/microsoft-sign-in.ts` (MSAL), `src/microsoft-redirect.ts` (страница возврата), `src/features/account/microsoft-link-dialog.tsx` (привязка).
+
 # Десктоп-приложение (Electron)
 
 CrewMove также выпускается как Windows-приложение. Внутри exe лежит собранный фронтенд (`dist/`), а данные он берёт с того же бэкенда на Railway, что и сайт. Веб-сборка (`npm run dev`, `npm run build`) и деплой сайта на Railway от этого не меняются.

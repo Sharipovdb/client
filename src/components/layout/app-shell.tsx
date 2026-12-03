@@ -3,6 +3,7 @@ import {
   ChevronDown,
   ChevronLeft,
   KeyRound,
+  Link2,
   LogOut,
   Menu,
   Moon,
@@ -27,8 +28,10 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { changeOwnPassword } from '@/features/account/change-own-password'
+import { MicrosoftLinkDialog } from '@/features/account/microsoft-link-dialog'
 import { PasswordDialog } from '@/features/account/password-dialog'
 import { useAuth } from '@/features/auth/auth-context'
+import { isMicrosoftSignInEnabled } from '@/features/auth/microsoft-sign-in'
 import { MessagesBell } from '@/features/messages/messages-bell'
 import { roleLabels } from '@/lib/app-types'
 import { useThemePreference } from '@/lib/theme'
@@ -68,6 +71,7 @@ export function AppShell({ children }: AppShellProps) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
   const [changingPassword, setChangingPassword] = useState(false)
+  const [linkingMicrosoft, setLinkingMicrosoft] = useState(false)
   const [themePreference, setThemePreference] = useThemePreference()
 
   const visibleItems = session ? getNavigationItemsForRole(session.roles) : []
@@ -178,6 +182,15 @@ export function AppShell({ children }: AppShellProps) {
                       Change password
                     </DropdownMenuItem>
 
+                    {isMicrosoftSignInEnabled && (
+                      <DropdownMenuItem
+                        onSelect={() => setLinkingMicrosoft(true)}
+                      >
+                        <Link2 />
+                        Link Microsoft account
+                      </DropdownMenuItem>
+                    )}
+
                     <DropdownMenuSeparator />
 
                     <DropdownMenuLabel className="px-3 py-1 text-xs font-medium text-muted-foreground">
@@ -228,6 +241,13 @@ export function AppShell({ children }: AppShellProps) {
           changeOwnPassword(currentPassword, newPassword)
         }
       />
+
+      {isMicrosoftSignInEnabled && (
+        <MicrosoftLinkDialog
+          open={linkingMicrosoft}
+          onOpenChange={setLinkingMicrosoft}
+        />
+      )}
 
       <div className={cn('flex', belowHeaderMinHeight)}>
         <aside
