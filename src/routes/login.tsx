@@ -2,9 +2,11 @@ import { Navigate, createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
 import type { SubmitEvent } from 'react'
 
+import { BrandLogo } from '@/components/layout/brand-logo'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useAuth } from '@/features/auth/auth-context'
+import { MicrosoftLogo } from '@/features/auth/microsoft-logo'
 import { isMicrosoftSignInEnabled } from '@/features/auth/microsoft-sign-in'
 import { microsoftSignInError } from '@/features/auth/microsoft-sign-in-error'
 // import { roleLabels } from '@/lib/app-types'
@@ -92,14 +94,13 @@ function LoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-(image:--login-backdrop) px-4 py-10">
       <div className="w-full max-w-md rounded-[32px] border border-border bg-card/92 p-8 shadow-overlay backdrop-blur-xl">
         <div className="space-y-3 text-center">
+          <h1 className="sr-only">Sign in to CrewMove</h1>
+          <BrandLogo markOnly className="mx-auto block h-16" />
           <p className="text-sm font-semibold uppercase tracking-[0.32em] text-primary">
             SRP Transportation
           </p>
-          <h1 className="text-3xl font-semibold tracking-tight text-foreground">
-            Sign in
-          </h1>
           <p className="text-sm text-muted-foreground">
-            Welcome to CrewMove. Use your work account to continue.
+            Use your work account to continue.
           </p>
         </div>
 
@@ -164,10 +165,11 @@ function LoginPage() {
             <Button
               type="button"
               variant="outline"
-              className="h-11 w-full rounded-2xl"
+              className="h-11 w-full gap-3 rounded-2xl"
               disabled={isBusy}
               onClick={handleMicrosoftSignIn}
             >
+              <MicrosoftLogo className="size-5" />
               {isMicrosoftSigningIn
                 ? 'Waiting for Microsoft…'
                 : 'Sign in with Microsoft'}
