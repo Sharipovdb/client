@@ -29,7 +29,6 @@ interface TaxiExpenseApiDto {
   id: number
   leg: Leg
   amount: number
-  paidById: number
   taxiExpenseStatus: TaxiExpenseStatus
 }
 
@@ -98,7 +97,6 @@ function toTransportDay(dto: TransportDayApiDto): TransportDay {
       id: expense.id,
       leg: expense.leg,
       amount: expense.amount,
-      paidById: expense.paidById,
       status: expense.taxiExpenseStatus,
     })),
     isSettled: dto.isSettled,
@@ -109,7 +107,6 @@ function toTaxiFarePayload(fares: TaxiFareDraft[]) {
   return fares.map((fare) => ({
     leg: legToApiValue[fare.leg],
     amount: fare.amount,
-    paidById: fare.paidById,
   }))
 }
 
