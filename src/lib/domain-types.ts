@@ -171,11 +171,10 @@ export interface TransportDay {
   isSettled: boolean
 }
 
-// What the person logging the day knows about a taxi leg: what it cost and who paid.
+// What the person logging the day knows about a taxi leg: what it cost.
 export interface TaxiFareDraft {
   leg: Leg
   amount: number
-  paidById: number
 }
 
 // The same fare once it exists server-side. Once it is paid, its day is closed.
@@ -217,7 +216,6 @@ export type TaxiExpenseStatus = (typeof taxiExpenseStatuses)[number]
 export interface TaxiExpense {
   id: number
   transportDayId: number
-  paidById: number
   leg: Leg
   amount: number
   taxiExpenseStatus: TaxiExpenseStatus

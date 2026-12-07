@@ -25,9 +25,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { usePermissions } from '@/features/auth/use-permissions'
-import { useCrewMemberships } from '@/features/crews/crew-memberships-context'
 import { useCrews } from '@/features/crews/crews-context'
-import { useEmployees } from '@/features/employees/employees-context'
 import { useTaxiExpenses } from '@/features/taxi-expenses/taxi-expenses-context'
 import { useTransportDays } from '@/features/transport-days/transport-days-context'
 import { getErrorMessage } from '@/lib/api-error'
@@ -44,10 +42,9 @@ export const Route = createFileRoute('/taxi-expenses')({
 })
 
 // Expenses are created with the transport day that produced them, so this screen only
-// amends what a ride cost and who paid — the ride itself is not re-entered here.
+// amends what a ride cost — the ride itself is not re-entered here.
 const expenseFormSchema = z.object({
   amount: z.coerce.number().positive('Amount must be greater than 0.'),
-  paidById: z.string().min(1, 'Select who paid.'),
 })
 
 type ExpenseFormInput = z.input<typeof expenseFormSchema>
@@ -60,8 +57,6 @@ function todayIsoDate() {
 function TaxiExpensesPage() {
   const { can } = usePermissions()
   const { crews, getCrewName } = useCrews()
-  const { getActiveMembersForCrew } = useCrewMemberships()
-  const { getEmployeeDisplayName } = useEmployees()
   const { getDayById } = useTransportDays()
   const { taxiExpenses, isLoading, updateTaxiExpense } = useTaxiExpenses()
 
@@ -81,7 +76,7 @@ function TaxiExpensesPage() {
     formState: { errors, isSubmitting },
   } = useForm<ExpenseFormInput, any, ExpenseFormValues>({
     resolver: zodResolver(expenseFormSchema),
-    defaultValues: { amount: 0, paidById: '' },
+    defaultValues: { amount: 0 },
   })
 
   const editingExpense = editingExpenseId
@@ -91,28 +86,6 @@ function TaxiExpensesPage() {
   const editingDay = editingExpense
     ? getDayById(editingExpense.transportDayId)
     : undefined
-
-  // Only members of the crew that took the ride can be charged for it — the backend
-  // enforces the same rule when the change is saved.
-  const editingCrewMembers = useMemo(() => {
-    const crew = crews.find((candidate) =>
-      isSameId(candidate.id, editingDay?.crewId),
-    )
-
-    if (!crew) {
-      return []
-    }
-
-    return getActiveMembersForCrew(crew.id).map((membership) => ({
-      id: String(membership.employeeId),
-      name: getEmployeeDisplayName(membership.employeeId),
-    }))
-  }, [
-    crews,
-    editingDay?.crewId,
-    getActiveMembersForCrew,
-    getEmployeeDisplayName,
-  ])
 
   const visibleExpenses = useMemo(() => {
     return taxiExpenses
@@ -140,7 +113,7 @@ function TaxiExpensesPage() {
   function resetForm() {
     setEditingExpenseId(null)
     setFormError('')
-    reset({ amount: 0, paidById: '' })
+    reset({ amount: 0 })
   }
 
   function startEdit(expenseId: number) {
@@ -152,7 +125,7 @@ function TaxiExpensesPage() {
 
     setEditingExpenseId(expenseId)
     setFormError('')
-    reset({ amount: expense.amount, paidById: String(expense.paidById) })
+    reset({ amount: expense.amount })
   }
 
   const onSubmit = handleSubmit(async (values: ExpenseFormValues) => {
@@ -163,10 +136,7 @@ function TaxiExpensesPage() {
     setFormError('')
 
     try {
-      await updateTaxiExpense(editingExpense.id, {
-        amount: values.amount,
-        paidById: values.paidById,
-      })
+      await updateTaxiExpense(editingExpense.id, { amount: values.amount })
 
       resetForm()
     } catch (error) {
@@ -226,23 +196,10 @@ function TaxiExpensesPage() {
                 />
               </Field>
 
-              <Field
-                label="Paid By"
-                htmlFor="paidById"
-                error={errors.paidById?.message}
-              >
-                <Select id="paidById" {...register('paidById')}>
-                  <option value="">Select crew member…</option>
-                  {editingCrewMembers.map((member) => (
-                    <option key={member.id} value={member.id}>
-                      {member.name}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-
               {formError && (
-                <p className="text-xs font-medium text-destructive">{formError}</p>
+                <p className="text-xs font-medium text-destructive">
+                  {formError}
+                </p>
               )}
 
               <div className="flex flex-wrap gap-3 pt-2">
@@ -272,9 +229,7 @@ function TaxiExpensesPage() {
       <Card>
         <CardHeader className="flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <CardTitle>
-              {formatMonthLabel(period.year, period.month)}
-            </CardTitle>
+            <CardTitle>{formatMonthLabel(period.year, period.month)}</CardTitle>
             <CardDescription className="mt-2">
               {isLoading
                 ? 'Loading…'
@@ -300,14 +255,13 @@ function TaxiExpensesPage() {
         </CardHeader>
 
         <div className="mt-4">
-          <Table className="min-w-[780px]">
+          <Table className="min-w-[640px]">
             <TableHeader>
               <TableRow>
                 <TableHead>Day</TableHead>
                 <TableHead>Crew</TableHead>
                 <TableHead>Leg</TableHead>
                 <TableHead className="text-right">Amount</TableHead>
-                <TableHead>Paid By</TableHead>
                 {canUpdateExpense && (
                   <TableHead className="text-right">Actions</TableHead>
                 )}
@@ -327,9 +281,6 @@ function TaxiExpensesPage() {
                     <TableCell>{legLabels[expense.leg]}</TableCell>
                     <TableCell className="text-right">
                       {formatCurrency(expense.amount)}
-                    </TableCell>
-                    <TableCell>
-                      {getEmployeeDisplayName(expense.paidById)}
                     </TableCell>
                     {canUpdateExpense && (
                       <TableCell className="text-right">
@@ -353,7 +304,7 @@ function TaxiExpensesPage() {
               {!isLoading && visibleExpenses.length === 0 && (
                 <TableRow>
                   <TableCell
-                    colSpan={canUpdateExpense ? 6 : 5}
+                    colSpan={canUpdateExpense ? 5 : 4}
                     className="py-10 text-center text-faint-foreground"
                   >
                     No taxi expenses recorded for this period.
@@ -387,7 +338,10 @@ interface FieldProps {
 function Field({ label, htmlFor, error, children }: FieldProps) {
   return (
     <div className="space-y-2">
-      <label className="text-sm font-medium text-soft-foreground" htmlFor={htmlFor}>
+      <label
+        className="text-sm font-medium text-soft-foreground"
+        htmlFor={htmlFor}
+      >
         {label}
       </label>
       {children}

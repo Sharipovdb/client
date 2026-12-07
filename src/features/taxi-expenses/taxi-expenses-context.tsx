@@ -11,7 +11,6 @@ import { nestedLargePage } from '@/lib/pagination'
 interface TaxiExpenseApiDto {
   id: number
   transportDayId: number
-  paidById: number
   leg: Leg
   amount: number
   taxiExpenseStatus: TaxiExpenseStatus
@@ -24,11 +23,8 @@ interface PaginatedResult<T> {
 
 // What may be corrected on a fare that has not been paid yet. The leg and the day
 // are not among them: which legs were taken by taxi is what the transport day says.
-// paidById stays a string here — it comes straight from a <select> element's raw form
-// value and is only turned into a number at the API boundary, in toApiPayload.
 export interface TaxiExpenseDraft {
   amount: number
-  paidById: string
 }
 
 const TAXI_EXPENSES_QUERY_KEY = ['taxi-expenses']
@@ -39,7 +35,6 @@ function toTaxiExpense(dto: TaxiExpenseApiDto): TaxiExpense {
     transportDayId: dto.transportDayId,
     leg: dto.leg,
     amount: dto.amount,
-    paidById: dto.paidById,
     taxiExpenseStatus: dto.taxiExpenseStatus,
   }
 }
@@ -56,10 +51,7 @@ async function fetchTaxiExpenses() {
 }
 
 function toApiPayload(draft: TaxiExpenseDraft) {
-  return {
-    amount: draft.amount,
-    paidById: Number(draft.paidById),
-  }
+  return { amount: draft.amount }
 }
 
 // Neither creating nor deleting an expense is part of this contract, on purpose: a taxi

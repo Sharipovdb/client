@@ -34,7 +34,7 @@ function dayWithFares(taxiFares: TaxiFare[], isSettled = false): TransportDay {
 }
 
 function fare(status: TaxiFare['status']): TaxiFare {
-  return { id: 1, leg: 'Morning', amount: 40, paidById: 2, status }
+  return { id: 1, leg: 'Morning', amount: 40, status }
 }
 
 describe('isCrewLedBy', () => {
