@@ -19,6 +19,8 @@ export interface ReportDay {
   /** ISO yyyy-mm-dd. The identity of the cell: a period can span two months. */
   date: string
   dayOfMonth: number
+  /** The logged transport day behind the cell; `null` for a day nothing was logged on. */
+  transportDayId: number | null
   drivenLegCount: number
   drivenKm: number
   extraBusinessKm: number
@@ -103,6 +105,7 @@ function emptyDay(date: string): ReportDay {
   return {
     date,
     dayOfMonth: Number(date.slice(8, 10)),
+    transportDayId: null,
     drivenLegCount: 0,
     drivenKm: 0,
     extraBusinessKm: 0,
@@ -142,6 +145,7 @@ export function buildMonthlyReport(
       {
         date: day.date,
         dayOfMonth: Number(day.date.slice(8, 10)),
+        transportDayId: day.transportDayId,
         drivenLegCount: day.drivenLegCount,
         drivenKm: day.drivenKm,
         extraBusinessKm: day.extraBusinessKm,

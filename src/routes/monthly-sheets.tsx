@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
+import { ConfirmDialog } from '@/components/confirm-dialog'
 import type { Period } from '@/components/month-picker'
 import { MonthPicker } from '@/components/month-picker'
 import { Button } from '@/components/ui/button'
@@ -41,10 +42,12 @@ import {
   SheetStatusBadge,
 } from '@/features/monthly-sheets/sheet-status'
 import { useMonthlyReportPrinter } from '@/features/monthly-sheets/use-monthly-report-printer'
+import { useTransportDays } from '@/features/transport-days/transport-days-context'
 import { getErrorMessage } from '@/lib/api-error'
 import type { MonthlySheet } from '@/lib/domain-types'
 import {
   formatCurrency,
+  formatDayLabel,
   formatKm,
   formatKmRate,
   formatMonthLabel,
@@ -114,6 +117,7 @@ function MonthlySheetsPage() {
     unconfirmSheet,
     markSheetPaid,
   } = useMonthlySheets()
+  const { deleteTransportDay } = useTransportDays()
   const printReport = useMonthlyReportPrinter()
   const canPriceSheet = can('priceSheet')
 
@@ -124,6 +128,10 @@ function MonthlySheetsPage() {
   const [isBusy, setIsBusy] = useState(false)
   const [actionError, setActionError] = useState('')
   const [payingSheet, setPayingSheet] = useState<MonthlySheet | null>(null)
+  const [deletingDay, setDeletingDay] = useState<{
+    transportDayId: number
+    date: string
+  } | null>(null)
 
   // The index belongs to one crew's month, so what is typed for August must not leak
   // into September. Keeping the draft next to the month it was typed for lets the box
@@ -288,6 +296,17 @@ function MonthlySheetsPage() {
 
   const handlePay = (paidSheet: MonthlySheet) =>
     run(() => markSheetPaid(paidSheet.id), 'Could not mark this crew as paid.')
+
+  // A confirmed sheet has frozen its days, and the backend refuses to delete any of them
+  // until the confirmation is withdrawn, so the grid offers deletion only on a draft.
+  const canDeleteDays =
+    sheet !== undefined && !sheet.isConfirmed && can('deleteTransportDay')
+
+  const handleDeleteDay = (transportDayId: number) =>
+    run(
+      () => deleteTransportDay(transportDayId),
+      'Could not delete this transport day.',
+    )
 
   const handlePrint = () =>
     run(async () => {
@@ -650,7 +669,16 @@ function MonthlySheetsPage() {
                 </p>
               ) : (
                 <>
-                  <MonthGrid report={report} />
+                  <MonthGrid
+                    report={report}
+                    onDeleteDay={
+                      canDeleteDays
+                        ? (transportDayId, date) =>
+                            setDeletingDay({ transportDayId, date })
+                        : undefined
+                    }
+                    isDeleteDisabled={isBusy}
+                  />
                   {businessTrips.length > 0 && (
                     <BusinessTripList trips={businessTrips} />
                   )}
@@ -665,6 +693,25 @@ function MonthlySheetsPage() {
         sheet={payingSheet}
         onClose={() => setPayingSheet(null)}
         onConfirm={handlePay}
+      />
+
+      <ConfirmDialog
+        open={deletingDay !== null}
+        onOpenChange={(open) => {
+          if (!open) setDeletingDay(null)
+        }}
+        title="Delete this transport day?"
+        description={
+          deletingDay
+            ? `${formatDayLabel(deletingDay.date)} and its taxi expenses are removed from the transport log, and the sheet is recalculated without it. This action cannot be undone.`
+            : undefined
+        }
+        onConfirm={() => {
+          if (deletingDay !== null) {
+            void handleDeleteDay(deletingDay.transportDayId)
+          }
+          setDeletingDay(null)
+        }}
       />
     </section>
   )

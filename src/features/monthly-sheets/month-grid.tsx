@@ -1,3 +1,5 @@
+import { Trash2 } from 'lucide-react'
+
 import { hasTravel, startsNewMonth } from './monthly-report'
 import type { MonthlyReport, ReportDay } from './monthly-report'
 import { formatCurrency, formatKm, monthName } from '@/lib/format'
@@ -23,7 +25,47 @@ function cellLabel(day: ReportDay) {
     ? `1 ${monthName(Number(day.date.slice(5, 7))).slice(0, 3)}`
     : String(day.dayOfMonth)
 }
-export function MonthGrid({ report }: { report: MonthlyReport }) {
+
+function DeleteDayButton({
+  transportDayId,
+  date,
+  disabled,
+  onDelete,
+}: {
+  transportDayId: number
+  date: string
+  disabled: boolean
+  onDelete: (transportDayId: number, date: string) => void
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={`Delete the transport day of ${date}`}
+      title="Delete this day"
+      disabled={disabled}
+      onClick={() => onDelete(transportDayId, date)}
+      className="absolute top-1 right-1 rounded-md p-1 text-faint-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:bg-destructive/10 hover:text-destructive focus-visible:opacity-100 disabled:pointer-events-none disabled:opacity-40 [@media(hover:none)]:opacity-100"
+    >
+      <Trash2 className="size-3.5" />
+    </button>
+  )
+}
+
+interface MonthGridProps {
+  report: MonthlyReport
+  /**
+   * Given only where the logged days may still be removed (a draft sheet, and a role
+   * allowed to delete transport days); without it the grid stays read-only.
+   */
+  onDeleteDay?: (transportDayId: number, date: string) => void
+  isDeleteDisabled?: boolean
+}
+
+export function MonthGrid({
+  report,
+  onDeleteDay,
+  isDeleteDisabled = false,
+}: MonthGridProps) {
   return (
     <div className="overflow-x-auto">
       <div className="grid min-w-[640px] grid-cols-7 gap-1">
@@ -44,10 +86,21 @@ export function MonthGrid({ report }: { report: MonthlyReport }) {
               key={day.date}
               className={
                 hasTravel(day)
-                  ? 'min-h-16 rounded-xl border border-border-strong bg-muted px-2 py-1.5'
-                  : 'min-h-16 rounded-xl border border-border px-2 py-1.5'
+                  ? 'group relative min-h-16 rounded-xl border border-border-strong bg-muted px-2 py-1.5'
+                  : 'group relative min-h-16 rounded-xl border border-border px-2 py-1.5'
               }
             >
+              {/* Shown on hover to keep the grid quiet, but always on touch screens,
+                  which have no hover to reveal it. */}
+              {onDeleteDay && day.transportDayId !== null && (
+                <DeleteDayButton
+                  transportDayId={day.transportDayId}
+                  date={day.date}
+                  disabled={isDeleteDisabled}
+                  onDelete={onDeleteDay}
+                />
+              )}
+
               <span
                 className={
                   hasTravel(day)
