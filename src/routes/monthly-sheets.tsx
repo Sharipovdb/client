@@ -10,6 +10,7 @@ import {
   PiggyBank,
   RefreshCw,
   Save,
+  Trash2,
   Undo2,
   Wallet,
 } from 'lucide-react'
@@ -109,6 +110,7 @@ function MonthlySheetsPage() {
   const { can } = usePermissions()
   const { crews, getCrewName } = useCrews()
   const {
+    sheets,
     isLoading,
     getSheet,
     updateSheet,
@@ -116,6 +118,7 @@ function MonthlySheetsPage() {
     confirmSheet,
     unconfirmSheet,
     markSheetPaid,
+    clearSheet,
   } = useMonthlySheets()
   const { deleteTransportDay } = useTransportDays()
   const printReport = useMonthlyReportPrinter()
@@ -128,6 +131,7 @@ function MonthlySheetsPage() {
   const [isBusy, setIsBusy] = useState(false)
   const [actionError, setActionError] = useState('')
   const [payingSheet, setPayingSheet] = useState<MonthlySheet | null>(null)
+  const [isClearing, setIsClearing] = useState(false)
   const [deletingDay, setDeletingDay] = useState<{
     transportDayId: number
     date: string
@@ -307,6 +311,24 @@ function MonthlySheetsPage() {
       () => deleteTransportDay(transportDayId),
       'Could not delete this transport day.',
     )
+
+  // Clearing takes the whole draft with every day it settles. Only the crew's latest
+  // sheet may go — removing one with a later month after it would break the chain of
+  // periods and carried balance — so a sheet that is not the latest says why instead.
+  const canClearSheet =
+    sheet !== undefined && !sheet.isConfirmed && can('clearSheet')
+  const hasLaterSheet =
+    sheet !== undefined &&
+    sheets.some(
+      (other) =>
+        other.crewId === sheet.crewId &&
+        other.year * 12 + other.month > sheet.year * 12 + sheet.month,
+    )
+
+  const handleClear = () =>
+    run(async () => {
+      if (sheet) await clearSheet(sheet.id)
+    }, 'Could not clear the sheet.')
 
   const handlePrint = () =>
     run(async () => {
@@ -535,6 +557,30 @@ function MonthlySheetsPage() {
                 </Button>
               )}
 
+              {/* The hint sits on a wrapper: a disabled button takes no pointer events,
+                  so its own title would never show. */}
+              {canClearSheet && (
+                <span
+                  title={
+                    hasLaterSheet
+                      ? 'A later month of this crew already has a sheet — only the latest sheet can be cleared.'
+                      : 'Delete this sheet and every day logged in it'
+                  }
+                >
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="sm"
+                    className="rounded-full"
+                    disabled={isBusy || hasLaterSheet}
+                    onClick={() => setIsClearing(true)}
+                  >
+                    <Trash2 className="size-3.5" />
+                    Clear all
+                  </Button>
+                </span>
+              )}
+
               {sheet && can('printSheet') && (
                 <Button
                   type="button"
@@ -693,6 +739,22 @@ function MonthlySheetsPage() {
         sheet={payingSheet}
         onClose={() => setPayingSheet(null)}
         onConfirm={handlePay}
+      />
+
+      <ConfirmDialog
+        open={isClearing}
+        onOpenChange={setIsClearing}
+        title="Clear the whole sheet?"
+        description={
+          sheet && crew
+            ? `${crew.name}'s sheet for ${formatPeriodRange(sheet.periodStart, sheet.periodEnd)} is deleted together with all ${sheet.days.length} logged days and their taxi expenses. Logging a day in this period again opens a new sheet. This action cannot be undone.`
+            : undefined
+        }
+        confirmLabel="Clear all"
+        onConfirm={() => {
+          setIsClearing(false)
+          void handleClear()
+        }}
       />
 
       <ConfirmDialog

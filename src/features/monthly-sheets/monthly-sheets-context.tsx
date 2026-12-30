@@ -117,6 +117,7 @@ interface MonthlySheetsContextValue {
   confirmSheet: (sheetId: number) => Promise<void>
   unconfirmSheet: (sheetId: number) => Promise<void>
   markSheetPaid: (sheetId: number) => Promise<void>
+  clearSheet: (sheetId: number) => Promise<void>
 }
 
 const MonthlySheetsContext = createContext<MonthlySheetsContextValue | null>(
@@ -209,6 +210,18 @@ export function MonthlySheetsProvider({ children }: { children: ReactNode }) {
     onSuccess: invalidate,
   })
 
+  // Clearing deletes the sheet together with its transport days and their fares, so the
+  // transport log is refreshed along with the sheets.
+  const clearMutation = useMutation({
+    mutationFn: (sheetId: number) =>
+      apiClient.delete(`/api/MonthlyTransportSheets/Clear/${sheetId}`),
+    onSuccess: () =>
+      Promise.all([
+        invalidate(),
+        queryClient.invalidateQueries({ queryKey: ['transport-days'] }),
+      ]),
+  })
+
   const value = useMemo<MonthlySheetsContextValue>(
     () => ({
       sheets,
@@ -228,6 +241,9 @@ export function MonthlySheetsProvider({ children }: { children: ReactNode }) {
       markSheetPaid: async (sheetId) => {
         await markPaidMutation.mutateAsync(sheetId)
       },
+      clearSheet: async (sheetId) => {
+        await clearMutation.mutateAsync(sheetId)
+      },
     }),
     [
       sheets,
@@ -237,6 +253,7 @@ export function MonthlySheetsProvider({ children }: { children: ReactNode }) {
       confirmMutation,
       unconfirmMutation,
       markPaidMutation,
+      clearMutation,
     ],
   )
 

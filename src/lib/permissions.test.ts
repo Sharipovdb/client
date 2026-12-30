@@ -146,6 +146,15 @@ describe('capabilities', () => {
     expect(hasCapability([...routeManager], 'paySheet')).toBe(false)
   })
 
+  it('only accountant/admin clear a whole sheet', () => {
+    expect(hasCapability([...accountant], 'clearSheet')).toBe(true)
+    expect(hasCapability([...admin], 'clearSheet')).toBe(true)
+    expect(hasCapability([...crewLead], 'clearSheet')).toBe(false)
+    expect(hasCapability([...driverLead], 'clearSheet')).toBe(false)
+    expect(hasCapability([...routeManager], 'clearSheet')).toBe(false)
+    expect(hasCapability([...worker], 'clearSheet')).toBe(false)
+  })
+
   it('leads log the day and correct its fare; the accountant does neither', () => {
     expect(hasCapability([...crewLead], 'createTransportDay')).toBe(true)
     expect(hasCapability([...driverLead], 'deleteTransportDay')).toBe(true)
